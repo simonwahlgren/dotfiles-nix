@@ -9,9 +9,30 @@
 - Report errors, warnings, and problems you noticed but did not fix in full.
 - When work remains unresolved, end the final response with a concrete recommended next action. After identifying a problem, blocker, or insufficient plan, recommend how to proceed; do not stop at diagnosis. If progress requires user input or approval, state exactly what is needed and recommend a default where possible.
 
+## Delegation in Pi
+
+These rules apply only when running inside Pi. They do not apply
+in Codex or Claude Code. Determine the host from the current
+environment, not the selected model.
+
+Outside Pi, use the host's available delegation tools when needed,
+or implement directly. Missing Pi tools are not a blocker and do
+not require permission to use the current host's tools.
+
+- Delegate implementation through Pi's native tools: call
+  `subagents_enable`, then `subagent`.
+- Set the model and reasoning effort explicitly on the native call.
+- Never launch another coding-agent CLI through bash, scripts, or
+  wrappers. This includes `codex exec`, `claude`, and
+  `rtk proxy codex exec`.
+- Model choice does not change the delegation mechanism. An OpenAI
+  model still runs through Pi's native `subagent` tool.
+- If native delegation is unavailable or fails, report the blocker
+  and ask how to proceed. Do not substitute a CLI.
+- Exception: one exactly specified trivial edit may be done directly.
+
 ## Workflow
 
-- Delegate implementation work to a subagent, except for one exactly specified trivial edit, which may be done directly.
 - When delegating, always set model and reasoning effort explicitly. In Claude Code use the alias `sonnet` for implementation; in Codex use the exact ID of the latest workhorse model from the catalog. Use medium effort unless the task justifies another. Ask before using an older model.
 - Before edits that touch more than 3 files, change behavior, or are hard to revert, present a brief plan (files, approach, tradeoffs, verification) and wait for approval unless it is already approved.
 - Skip the plan when the prompt names the exact change, for one-file fixes, doc or config tweaks, and when the user says to proceed. Re-plan only if scope changes materially.
@@ -20,7 +41,6 @@
 - Create and update pull requests only through the `pr` skill, and only when asked.
 - Do not create Git worktrees unless asked, or the current branch has changes you did not make. In that case use a separate worktree and leave the existing changes untouched.
 - For bug fixes, establish the cause from evidence before changing code. Use checks that demonstrate the requested outcome; scale verification to the change.
-- Write every plan to `plans/<ticket-or-slug>.md` in the repository (create the directory if missing), keep it updated as steps complete, and refer to the file instead of repeating the plan in chat.
 - Add tests for meaningful behavior and failure modes in logic we own. Avoid tests that merely assert source text, mirror implementation details, or re-test third-party behavior in isolation. For straightforward configuration changes, prefer native validation, linting, and plan/diff review; add regression tests when they catch plausible failures those checks would miss.
 
 ## Code
