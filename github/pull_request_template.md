@@ -4,7 +4,7 @@
 
 ## Changes
 
-<!-- Describe meaningful changes in behavior and their purpose. Scale the list to the change, with no minimum bullet count. Include material risks, rollout constraints, and non-routine validation where needed for review. Omit optional sections that add no useful information. -->
+<!-- Describe meaningful changes in behavior and their purpose. Scale the list to the change, with no minimum bullet count. Include material risks and rollout constraints. Keep validation results in the final chat response unless explicitly requested by the user or a repository template. Include validation limitations only when they materially affect the merge decision. Omit optional sections that add no useful information. -->
 
 <!-- Example:
 - Detect no-op updates from upstream "not updated" signals and resolve them as OK immediately.
