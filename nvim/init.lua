@@ -143,6 +143,9 @@ vim.keymap.set("n", "<C-u>", "<C-u>zz", { noremap = true, silent = true })
 vim.keymap.set("n", ",z", "1z=", { noremap = true, silent = true })
 
 vim.keymap.set("n", "Y", "y$", { noremap = true, silent = true })
+vim.keymap.set("n", "<leader>yp", function()
+  vim.fn.setreg("+", vim.fn.expand("%:p"))
+end, { desc = "Copy full file path" })
 vim.keymap.set("n", "gp", "`[v`]", { noremap = true, silent = true })
 
 -- Quick save
