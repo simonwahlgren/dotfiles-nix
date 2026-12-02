@@ -67,7 +67,7 @@ return {
       vim.g.fzf_layout = { down = "~100%" }
       vim.g.fzf_history_dir = "~/.local/share/nvim/fzf-history"
       vim.g.fzf_buffers_jump = 1
-      vim.g.fzf_files_options = '--preview "bat --color always {} | head -' .. vim.o.lines .. '"'
+      vim.g.fzf_files_options = '--tiebreak=index --preview "bat --color always --paging=never {}"'
       vim.g.fzf_preview_window = "right:60%"
 
       -- Add preview window to Rg command
