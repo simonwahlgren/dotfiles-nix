@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""List your PRs merged into main/master in the last seven days and still pending production. Read-only by default."""
+"""List PRs you authored, contributed to, or merged into main/master in the last seven days and still pending production. Read-only by default."""
 
 import argparse
 import json
@@ -8,9 +8,8 @@ import shutil
 import subprocess
 import sys
 import unicodedata
-from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import datetime, timedelta, timezone
-from threading import Lock
 from time import monotonic
 from urllib.parse import urlencode
 
@@ -278,7 +277,7 @@ def pending_commits(repo, deployed, head):
 def associated_prs(repo, commits):
     owner, name = repo.split("/")
     remaining = [(sha, None) for sha in sorted(commits)]
-    fields = "nodes { number title url mergedAt baseRefName author { login } mergeCommit { oid } } pageInfo { hasNextPage endCursor }"
+    fields = "nodes { number title url mergedAt baseRefName author { login } mergedBy { login } mergeCommit { oid } } pageInfo { hasNextPage endCursor }"
     while remaining:
         batch, remaining = remaining[:25], remaining[25:]
         objects = []
@@ -306,28 +305,77 @@ def associated_prs(repo, commits):
                 remaining.append((sha, next_cursor))
 
 
-def authored_prs(repositories, login, cutoff):
-    selected = {repo: {} for repo in repositories}
+def commit_authored_by(repo, commit, login):
+    owner, name = repo.split("/")
+    connection = commit["authors"]
+    cursor = None
+    while True:
+        if any((author.get("user") or {}).get("login", "").casefold() == login.casefold() for author in connection["nodes"]):
+            return True
+        page_info = connection["pageInfo"]
+        if not page_info["hasNextPage"]:
+            return False
+        next_cursor = page_info["endCursor"]
+        if not next_cursor or next_cursor == cursor:
+            raise RuntimeError(f"{repo}: invalid commit author pagination")
+        cursor = next_cursor
+        query = f"query {{ repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{ object(expression: {json.dumps(commit['oid'])}) {{ ... on Commit {{ authors(first: 100, after: {json.dumps(cursor)}) {{ nodes {{ user {{ login }} }} pageInfo {{ hasNextPage endCursor }} }} }} }} }} }}"
+        response = json.loads(run(["gh", "api", "graphql", "--input", "-"], input=json.dumps({"query": query})))
+        value = ((response.get("data") or {}).get("repository") or {}).get("object")
+        if response.get("errors") or not value or value.get("authors") is None:
+            raise RuntimeError(f"{repo}: commit authors unavailable; results incomplete")
+        connection = value["authors"]
+
+
+def contributed_to_pr(repo, pr, login):
+    if any((pr.get(field) or {}).get("login", "").casefold() == login.casefold() for field in ("author", "mergedBy")):
+        return True
+    owner, name = repo.split("/")
+    fields = "oid authors(first: 100) { nodes { user { login } } pageInfo { hasNextPage endCursor } }"
     cursor = None
     while True:
         after = f", after: {json.dumps(cursor)}" if cursor else ""
-        query = f"query {{ viewer {{ pullRequests(states: MERGED, first: 100{after}, orderBy: {{field: UPDATED_AT, direction: DESC}}) {{ nodes {{ number title url mergedAt updatedAt baseRefName author {{ login }} repository {{ nameWithOwner }} }} pageInfo {{ hasNextPage endCursor }} }} }} }}"
+        query = f"query {{ repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{ pullRequest(number: {pr['number']}) {{ mergeCommit {{ {fields} }} commits(first: 100{after}) {{ nodes {{ commit {{ {fields} }} }} pageInfo {{ hasNextPage endCursor }} }} }} }} }}"
+        response = json.loads(run(["gh", "api", "graphql", "--input", "-"], input=json.dumps({"query": query})))
+        value = ((response.get("data") or {}).get("repository") or {}).get("pullRequest")
+        if response.get("errors") or not value or value.get("commits") is None:
+            raise RuntimeError(f"{repo}#{pr['number']}: PR contributors unavailable; results incomplete")
+        if cursor is None and value["mergeCommit"] and commit_authored_by(repo, value["mergeCommit"], login):
+            return True
+        connection = value["commits"]
+        if any(commit_authored_by(repo, node["commit"], login) for node in connection["nodes"]):
+            return True
+        page_info = connection["pageInfo"]
+        if not page_info["hasNextPage"]:
+            return False
+        next_cursor = page_info["endCursor"]
+        if not next_cursor or next_cursor == cursor:
+            raise RuntimeError(f"{repo}#{pr['number']}: invalid PR commit pagination")
+        cursor = next_cursor
+
+
+def related_prs(repo, login, cutoff):
+    owner, name = repo.split("/")
+    selected = {}
+    cursor = None
+    while True:
+        after = f", after: {json.dumps(cursor)}" if cursor else ""
+        query = f"query {{ repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{ pullRequests(states: MERGED, first: 100{after}, orderBy: {{field: UPDATED_AT, direction: DESC}}) {{ nodes {{ number title url mergedAt updatedAt baseRefName author {{ login }} mergedBy {{ login }} }} pageInfo {{ hasNextPage endCursor }} }} }} }}"
         response = json.loads(run(["gh", "api", "graphql", "--input", "-"], input=json.dumps({"query": query})))
         if response.get("errors"):
-            raise RuntimeError(f"Authored PR lookup: {json.dumps(response['errors'])}")
-        connection = ((response.get("data") or {}).get("viewer") or {}).get("pullRequests")
+            raise RuntimeError(f"{repo}: Related PR lookup: {json.dumps(response['errors'])}")
+        connection = ((response.get("data") or {}).get("repository") or {}).get("pullRequests")
         if connection is None:
-            raise RuntimeError("Authored PR lookup unavailable; results incomplete")
+            raise RuntimeError(f"{repo}: Related PR lookup unavailable; results incomplete")
         for pr in connection["nodes"]:
-            repo = pr["repository"]["nameWithOwner"]
-            if repo in selected and pr["mergedAt"] and pr["mergedAt"] >= cutoff and pr["baseRefName"] in ("main", "master") and (pr["author"] or {}).get("login", "").casefold() == login.casefold():
-                selected[repo][pr["number"]] = pr
+            if pr["mergedAt"] and pr["mergedAt"] >= cutoff and pr["baseRefName"] in ("main", "master") and contributed_to_pr(repo, pr, login):
+                selected[pr["number"]] = pr
         page_info = connection["pageInfo"]
         if not page_info["hasNextPage"] or any(pr["updatedAt"] < cutoff for pr in connection["nodes"]):
             return selected
         next_cursor = page_info["endCursor"]
         if not next_cursor or next_cursor == cursor:
-            raise RuntimeError("Invalid authored PR pagination; results incomplete")
+            raise RuntimeError(f"{repo}: Invalid related PR pagination; results incomplete")
         cursor = next_cursor
 
 
@@ -370,7 +418,7 @@ def comment_statuses(repo, numbers, targets):
     return {key for key, (_, body) in latest.items() if "**Not in prod yet.**" in body}
 
 
-def inspect_repo(repo, platforms, login, fallback_prs, cutoff):
+def inspect_repo(repo, platforms, login, cutoff):
     pending = {}
     comparisons = {}
     errors = []
@@ -419,7 +467,12 @@ def inspect_repo(repo, platforms, login, fallback_prs, cutoff):
     matches = {}
     for number in sorted(candidates):
         pr = candidates[number]
-        if (pr["author"] or {}).get("login", "").casefold() != login.casefold():
+        try:
+            related = contributed_to_pr(repo, pr, login)
+        except RuntimeError as error:
+            errors.append(str(error))
+            continue
+        if not related:
             continue
         if not pr["mergeCommit"]:
             errors.append(f"{repo}#{number}: merge commit unavailable; status unknown")
@@ -429,7 +482,7 @@ def inspect_repo(repo, platforms, login, fallback_prs, cutoff):
             matches[number] = (pr, set(pending_platforms))
     if missing:
         try:
-            candidates = fallback_prs()[repo]
+            candidates = related_prs(repo, login, cutoff)
             for number, platform, _ in comment_statuses(repo, candidates, missing):
                 if number not in matches:
                     matches[number] = (candidates[number], set())
@@ -692,20 +745,8 @@ def main():
         fallbacks = 0
         errors = []
         matches = {}
-        authored = Future()
-        authored_lock = Lock()
-
-        def fallback_prs():
-            with authored_lock:
-                if not authored.done():
-                    try:
-                        authored.set_result(authored_prs(repositories, login, cutoff))
-                    except Exception as error:
-                        authored.set_exception(error)
-            return authored.result()
-
         with ThreadPoolExecutor(max_workers=12) as workers:
-            scans = {workers.submit(inspect_repo, name, platforms, login, fallback_prs, cutoff): name for name, platforms in repositories.items()}
+            scans = {workers.submit(inspect_repo, name, platforms, login, cutoff): name for name, platforms in repositories.items()}
             for scan in completed(scans, "Scanning"):
                 try:
                     found, problems, missing = scan.result()
