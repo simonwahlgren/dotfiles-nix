@@ -58,6 +58,7 @@ not require permission to use the current host's tools.
 
 ## Writing
 
+- Do not hard-wrap text in Markdown files. Keep each paragraph on a single line.
 - Before writing or revising documentation, plans, proposals, or other long prose, load `simplify-doc` (repository docs, comments, docstrings) or `simplify-technical-writing` (ADRs, RFCs, designs, proposals, plans).
 - Keep commit messages and review comments concise.
 - Do not put investigation findings, validation results, or verification logs in documentation or code comments. State current behavior only; report verification in the final response.
