@@ -516,6 +516,6 @@ vim.keymap.set({"v", "n"}, "<leader>as", function()
   require("claude-float").send_selection()
 end, { noremap = true, silent = true, desc = "Send selection to Claude" })
 
-vim.keymap.set("x", "<leader>at", function()
+vim.keymap.set({ "n", "x" }, "<leader>at", function()
   require("tmux-send").send_selection()
-end, { noremap = true, silent = true, desc = "Send selection to tmux pane" })
+end, { noremap = true, silent = true, desc = "Send selection or file reference to tmux pane" })

@@ -137,28 +137,27 @@ end
 
 function M.send_selection()
   local mode = vim.fn.mode()
-  if mode ~= "v" and mode ~= "V" and mode ~= "\22" then
-    notify("Select text in visual mode first.")
-    return
-  end
   if vim.fn.executable("tmux") ~= 1 or not vim.env.TMUX or not vim.env.TMUX_PANE then
     notify("Run Neovim inside tmux to send a selection.")
     return
   end
 
-  local first, last = vim.fn.getpos("v"), vim.fn.getpos(".")
-  local region_opts = { type = mode, exclusive = vim.o.selection == "exclusive" }
-  local text = vim.fn.getregion(first, last, region_opts)
-  local positions = vim.fn.getregionpos(first, last, region_opts)
   local path = vim.api.nvim_buf_get_name(0)
   if path == "" then
     path = "[No Name]"
   else
     path = vim.fn.fnamemodify(path, ":p")
   end
-  local payload = string.format("Reference: %s:L%d-%d\n\n%s", path,
-    positions[1][1][2], positions[#positions][2][2], table.concat(text, "\n"))
-  vim.cmd("normal! \27")
+  local payload = "Reference: " .. path
+  if mode == "v" or mode == "V" or mode == "\22" then
+    local first, last = vim.fn.getpos("v"), vim.fn.getpos(".")
+    local region_opts = { type = mode, exclusive = vim.o.selection == "exclusive" }
+    local text = vim.fn.getregion(first, last, region_opts)
+    local positions = vim.fn.getregionpos(first, last, region_opts)
+    payload = string.format("Reference: %s:L%d-%d\n\n%s", path,
+      positions[1][1][2], positions[#positions][2][2], table.concat(text, "\n"))
+    vim.cmd("normal! \27")
+  end
 
   local source, err = pane_state(vim.env.TMUX_PANE)
   if not source then
