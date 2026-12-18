@@ -131,7 +131,8 @@ for_window {
     [app_id="slack"] $popup
     [app_id="opensnitch_ui"] $popup
 ##misc
-    [class="^BambuStudio$"] floating disable; sticky disable
+    [class="^BambuStudio$"] floating disable; sticky disable; move container to workspace "Bambu Studio"
+    [class="^BambuStudio$" window_type="dialog"] floating enable
     [urgent=latest] focus
 #    [app_id="firefox" title="^Picture-in-Picture$"] $popup
     # [app_id="galculator"] $popup
