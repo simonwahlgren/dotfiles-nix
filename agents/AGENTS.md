@@ -9,6 +9,10 @@
 - Report errors, warnings, and problems you noticed but did not fix in full.
 - When work remains unresolved, end the final response with a concrete recommended next action. After identifying a problem, blocker, or insufficient plan, recommend how to proceed; do not stop at diagnosis. If progress requires user input or approval, state exactly what is needed and recommend a default where possible.
 
+## Local reminders and scheduling
+
+Use the Cue skill first for local reminders, scheduled agent tasks and recurring checks unless the user requests another scheduler. “Remind me to resume this session” means a desktop notification with a manual resume command. Only schedule agent execution when the user asks the agent to do the work.
+
 ## Delegation in Pi
 
 These rules apply only when running inside Pi. They do not apply
