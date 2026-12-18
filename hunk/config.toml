@@ -1,0 +1,4 @@
+theme = "catppuccin-mocha"
+mode = "auto"
+line_numbers = false
+wrap_lines = true
