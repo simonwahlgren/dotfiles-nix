@@ -81,6 +81,11 @@ not require permission to use the current host's tools.
   - Emit only explicitly allowlisted, sanitized fields. Never emit raw error output.
 - If a secret is exposed unexpectedly, stop related reads and report it without repeating the values. Identify affected resources using metadata only, and tell the user so they can assess revocation, rotation, and retained outputs. Deleting temporary files does not retract earlier tool output.
 
+## Resource limits
+
+- Never expand shell wildcards across `/nix/store`. Use `command -v` to locate an executable or query a specific package with Nix. Piping to `head` does not limit shell expansion.
+- Launch Codex CLI through the managed `codex` command so each session runs in its own memory-limited scope under `agents.slice`. If the scope fails to start, report the error. Do not bypass the limits by invoking the Nix store binary directly.
+
 ## envfs safety
 
 - Never create test fixtures with executable symlinks in PATH pointing back into envfs-mounted `/bin` or `/usr/bin`. envfs resolves executables through the caller's PATH, so these symlinks can cause recursive filesystem lookup and system-wide stalls. This is the suspected cause of a prior incident, not a confirmed diagnosis.
