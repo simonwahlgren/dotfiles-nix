@@ -1,0 +1,4 @@
+interface:
+  display_name: "SEB PR integration check"
+  short_description: "Check integration availability, test a PR and restore master"
+  default_prompt: "Use $seb-pr-integration-check to check GitHub for availability, validate this PR on integration, post evidence and restore the latest master unless another deployment has taken over."
