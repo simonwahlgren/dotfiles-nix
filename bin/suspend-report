@@ -28,6 +28,15 @@ def diagnostics():
         PMC + "slp_s0_residency_usec", PMC + "substate_residencies",
         PMC + "substate_requirements", PMC + "lpm_latch_mode",
         PMC + "package_cstate_show", PMC + "ltr_show",
+        "/sys/module/intel_pmc_core/parameters/warn_on_s0ix_failures",
+        "/sys/module/intel_pmc_core/parameters/ltr_ignore_all_suspend",
+        "/sys/devices/system/cpu/cpu[0-9]*/cpuidle/state*/name",
+        "/sys/devices/system/cpu/cpu[0-9]*/cpuidle/state*/time",
+        "/sys/class/drm/card[0-9]*/gt/gt*/rc6_residency_ms",
+        "/sys/module/pcie_aspm/parameters/policy",
+        "/sys/bus/pci/devices/*/link/*_aspm",
+        "/sys/bus/pci/devices/*/link/*_pcipm",
+        "/sys/bus/pci/devices/*/link/clkpm",
         "/sys/kernel/debug/wakeup_sources", "/sys/power/suspend_stats/*",
         "/sys/power/pm_wakeup_irq", "/sys/power/mem_sleep", "/proc/acpi/wakeup",
         "/proc/driver/nvidia/gpus/*/power",
@@ -159,6 +168,7 @@ def main():
         before["diagnostics"] = details
         before["kernel"] = os.uname().release
         before["bios"] = read("/sys/class/dmi/id/bios_version")
+        before["kernel_image"] = os.path.realpath("/run/booted-system/kernel")
         write_report("before.json", before)
         return
     after = battery_snapshot()
@@ -171,6 +181,9 @@ def main():
             "Interval includes suspend and resume transition overhead.",
             "Endpoint readings cannot exclude charging during the interval.",
             "Device states are awake snapshots; PMC status may change after resume.",
+            "PCIe link settings show enabled policies, not time spent in link states.",
+            "CPU idle time is per logical CPU in microseconds. GPU RC6 is in milliseconds.",
+            "Idle counters may reset across suspend. Do not interpret negative deltas as residency.",
             "Counters and logs can identify clues, not individual device energy use.",
         ],
     }
