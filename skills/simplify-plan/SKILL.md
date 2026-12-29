@@ -1,5 +1,6 @@
 ---
 name: simplify-plan
+disable-model-invocation: true
 description: Simplify an existing design plan, implementation plan, or mixed solution plan at its current level of detail by preserving required outcomes and constraints while removing, reusing, merging, deferring, or simplifying unnecessary architectural and implementation concepts. Use for a final KISS/YAGNI pass when a viable plan seems overengineered, too abstract, too decomposed, excessively future-proofed, or larger than its current requirements justify. Not for initial brainstorming, requirements gathering, prose-only editing, or comprehensive architecture, correctness, security, or code review; architectural and implementation choices in the plan remain in scope for complexity reduction.
 ---
 

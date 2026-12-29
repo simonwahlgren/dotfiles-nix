@@ -1,5 +1,6 @@
 ---
 name: simplify-technical-writing
+disable-model-invocation: true
 description: "Simplify ADRs, RFCs, solution designs, proposals, and plan prose while preserving their substance. Use for clearer expression and structure, not argument critique or solution redesign. Explicit extreme mode creates a separate, deliberately lossy one-page summary."
 ---
 

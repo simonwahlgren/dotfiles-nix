@@ -1,5 +1,6 @@
 ---
 name: simplify-doc
+disable-model-invocation: true
 description: "Simplify maintained repository documentation, code comments, and docstrings while preserving task-relevant facts and contracts. Use for READMEs, runbooks, reference docs, or prose accompanying authorized code changes. Decision documents and proposals belong to simplify-technical-writing."
 ---
 
