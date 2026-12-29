@@ -1,0 +1,5 @@
+interface:
+  display_name: "Simplify Technical Writing"
+  short_description: "Simplify ADRs, RFCs, proposals, and plan prose"
+policy:
+  allow_implicit_invocation: false

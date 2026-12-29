@@ -1,0 +1,5 @@
+interface:
+  display_name: "Simplify Doc"
+  short_description: "Simplify repository documentation, comments, and docstrings"
+policy:
+  allow_implicit_invocation: false
